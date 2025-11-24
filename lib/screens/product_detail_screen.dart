@@ -1,42 +1,145 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:ukk_flutter_ridwan/services/api_service.dart';
+
 import '../models/product.dart';
 
-class ProductDetailScreen extends StatelessWidget {
+class ProductDetailScreen extends StatefulWidget {
   final Product product;
 
   const ProductDetailScreen({super.key, required this.product});
 
+  @override
+  _ProductDetailScreenState createState() => _ProductDetailScreenState();
+}
+
+class _ProductDetailScreenState extends State<ProductDetailScreen> {
+  bool _isDeleting = false;
+
+  // =========================================================
+  // LAUNCH WHATSAPP
+  // =========================================================
   Future<void> _launchWhatsApp() async {
     final String message =
-        'Halo, saya tertarik dengan produk "${product.title}" dengan harga \$${product.price.toStringAsFixed(0)}. Apakah masih tersedia?';
-    final Uri uri = Uri.parse('https://wa.me/?text=${Uri.encodeComponent(message)}');
+        'Halo, saya tertarik dengan produk "${widget.product.title}" '
+        'dengan harga Rp ${widget.product.price.toStringAsFixed(0)}. '
+        'Apakah masih tersedia?';
+
+    final Uri uri = Uri.parse(
+      'https://wa.me/?text=${Uri.encodeComponent(message)}',
+    );
 
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri);
     } else {
-      throw 'Could not launch $uri';
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Tidak bisa membuka WhatsApp")),
+      );
     }
   }
 
+  // =========================================================
+  // DELETE PRODUCT
+  // =========================================================
+  Future<void> _deleteProduct() async {
+    setState(() => _isDeleting = true);
+
+    try {
+      final success = await ApiService.deleteProduct(widget.product.id);
+      print("Delete success: $success");
+
+      if (!mounted) return;
+
+      if (success) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Produk berhasil dihapus")),
+        );
+        Navigator.of(context).pop(true);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Gagal menghapus produk")),
+        );
+      }
+    } catch (e) {
+      print("ERROR delete: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Error: $e")),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isDeleting = false);
+    }
+  }
+
+  // =========================================================
+  // UI MAIN
+  // =========================================================
   @override
   Widget build(BuildContext context) {
+    final product = widget.product;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          'Detail Produk',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
+          "Detail Produk",
+          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
         ),
         backgroundColor: Colors.deepPurple,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => Navigator.pop(context),
         ),
+        actions: [
+          _isDeleting
+              ? const Padding(
+                  padding: EdgeInsets.only(right: 16),
+                  child: Center(
+                    child: SizedBox(
+                      height: 22,
+                      width: 22,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    ),
+                  ),
+                )
+              : IconButton(
+                  icon: const Icon(Icons.delete, color: Colors.white),
+                  tooltip: "Hapus Produk",
+                  onPressed: () async {
+                    final bool? confirm = await showDialog(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        title: const Text("Konfirmasi"),
+                        content: const Text(
+                            "Apakah Anda yakin ingin menghapus produk ini?"),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, false),
+                            child: const Text("Batal"),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, true),
+                            child: const Text("Hapus"),
+                          ),
+                        ],
+                      ),
+                    );
+
+                    if (confirm == true) {
+                      await _deleteProduct();
+                    }
+                  },
+                ),
+        ],
       ),
+
+      // ======================================================
+      // BODY
+      // ======================================================
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -46,10 +149,11 @@ class ProductDetailScreen extends StatelessWidget {
           ),
         ),
         child: SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Product Image
+              // Image Section
               Container(
                 height: 300,
                 width: double.infinity,
@@ -70,43 +174,28 @@ class ProductDetailScreen extends StatelessWidget {
                   child: Image.network(
                     product.image,
                     fit: BoxFit.cover,
-                    loadingBuilder: (context, child, loadingProgress) {
-                      if (loadingProgress == null) return child;
-                      return Center(
-                        child: CircularProgressIndicator(
-                          value: loadingProgress.expectedTotalBytes != null
-                              ? loadingProgress.cumulativeBytesLoaded /
-                                  loadingProgress.expectedTotalBytes!
-                              : null,
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                              Colors.deepPurple),
-                        ),
-                      );
-                    },
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        color: Colors.grey[300],
-                        child: const Icon(
-                          Icons.image_not_supported,
-                          size: 80,
-                          color: Colors.grey,
-                        ),
-                      );
-                    },
+                    errorBuilder: (_, __, ___) => Container(
+                      color: Colors.grey[300],
+                      child: const Icon(
+                        Icons.image_not_supported,
+                        size: 80,
+                        color: Colors.grey,
+                      ),
+                    ),
                   ),
                 ),
               ),
 
-              // Product Details
+              // Content Section
               Container(
                 margin: const EdgeInsets.symmetric(horizontal: 16),
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.9),
+                  color: Colors.white.withOpacity(0.92),
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
+                      color: Colors.black.withOpacity(0.12),
                       blurRadius: 10,
                       offset: const Offset(0, 5),
                     ),
@@ -115,7 +204,7 @@ class ProductDetailScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Product Name
+                    // Title
                     Text(
                       product.title,
                       style: const TextStyle(
@@ -124,17 +213,19 @@ class ProductDetailScreen extends StatelessWidget {
                         color: Colors.black87,
                       ),
                     ),
-                    const SizedBox(height: 8),
 
-                    // Product Price
+                    const SizedBox(height: 10),
+
+                    // Price
                     Text(
-                      '\$${product.price.toStringAsFixed(0)}',
+                      "Rp ${product.price.toStringAsFixed(0)}",
                       style: const TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.bold,
                         color: Colors.deepPurple,
                       ),
                     ),
+
                     const SizedBox(height: 16),
 
                     // Rating
@@ -142,7 +233,7 @@ class ProductDetailScreen extends StatelessWidget {
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 4),
+                              horizontal: 10, vertical: 5),
                           decoration: BoxDecoration(
                             color: Colors.amber,
                             borderRadius: BorderRadius.circular(12),
@@ -153,7 +244,7 @@ class ProductDetailScreen extends StatelessWidget {
                                   color: Colors.white, size: 16),
                               const SizedBox(width: 4),
                               Text(
-                                '${product.rating.rate}',
+                                "${product.rating.rate}",
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.bold,
@@ -162,9 +253,9 @@ class ProductDetailScreen extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 10),
                         Text(
-                          '(${product.rating.count} ulasan)',
+                          "(${product.rating.count} ulasan)",
                           style: TextStyle(
                             color: Colors.grey[600],
                             fontSize: 14,
@@ -172,7 +263,8 @@ class ProductDetailScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+
+                    const SizedBox(height: 20),
 
                     // Category
                     Container(
@@ -191,18 +283,22 @@ class ProductDetailScreen extends StatelessWidget {
                         ),
                       ),
                     ),
+
                     const SizedBox(height: 20),
 
-                    // Description
+                    // Description Title
                     const Text(
-                      'Deskripsi Produk',
+                      "Deskripsi Produk",
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: Colors.black87,
                       ),
                     ),
+
                     const SizedBox(height: 8),
+
+                    // Description Text
                     Text(
                       product.description,
                       style: TextStyle(
@@ -215,6 +311,7 @@ class ProductDetailScreen extends StatelessWidget {
                 ),
               ),
 
+              // WhatsApp Button
               Container(
                 margin: const EdgeInsets.all(16),
                 width: double.infinity,
@@ -222,7 +319,7 @@ class ProductDetailScreen extends StatelessWidget {
                   onPressed: _launchWhatsApp,
                   icon: const Icon(Icons.message, size: 24),
                   label: const Text(
-                    'Pesan via WhatsApp',
+                    "Pesan via WhatsApp",
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -240,8 +337,6 @@ class ProductDetailScreen extends StatelessWidget {
                   ),
                 ),
               ),
-
-              const SizedBox(height: 20),
             ],
           ),
         ),

@@ -45,25 +45,20 @@ class AuthService {
     Map<String, dynamic> body = {};
     try {
       body = jsonDecode(response.body);
-    } catch (_) {}
-
-    if (response.statusCode == 200) {
-      final token = body['token'];
-      final user = body['user'];
-
-      if (token != null) {
-        await saveToken(token);
-        if (user != null) await saveUser(user);
-        return {"success": true};
-      }
-
-      return {
-        "success": false,
-        "message": "Token tidak ditemukan di response."
-      };
+    } catch (_) {
+      return {"success": false, "message": "Invalid JSON dari server"};
     }
 
-    // Error API
+    print("LOGIN RESPONSE: ${response.body}");
+
+    if (response.statusCode == 200) {
+      if (body['success'] == true && body['token'] != null) {
+        await saveToken(body['token']);
+        if (body['user'] != null) await saveUser(body['user']);
+        return {"success": true};
+      }
+    }
+
     return {
       "success": false,
       "message": body['message'] ?? "Login gagal"
@@ -74,10 +69,10 @@ class AuthService {
   // REGISTER
   // -----------------------
   static Future<Map<String, dynamic>> register({
-    required String name,
-    required String email,
-    required String password,
-    required String passwordConfirmation,
+  required String name,
+  required String email,
+  required String password,
+  required String passwordConfirmation,
   }) async {
     final url = Uri.parse('$baseUrl/register');
 
@@ -86,7 +81,7 @@ class AuthService {
       headers: {'Accept': 'application/json'},
       body: {
         'nama': name,
-        'kontak': email,
+        'email': email,
         'username': email,
         'password': password,
         'password_confirmation': passwordConfirmation,
@@ -96,29 +91,33 @@ class AuthService {
     Map<String, dynamic> body = {};
     try {
       body = jsonDecode(response.body);
-    } catch (_) {}
-
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      final token = body['token'];
-      final user = body['user'];
-
-      if (token != null) {
-        await saveToken(token);
-        if (user != null) await saveUser(user);
-        return {"success": true};
-      }
-
-      return {
-        "success": false,
-        "message": "Token tidak ditemukan di response."
-      };
+    } catch (_) {
+      return {"success": false, "message": "Invalid JSON dari server"};
     }
 
+    print("REGISTER RESPONSE: ${response.body}");
+
+    // Jika sukses
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      if (body['token'] != null) {
+        await saveToken(body['token']);
+        if (body['user'] != null) await saveUser(body['user']);
+        return {"success": true};
+      }
+    }
+
+    // Jika validasi error
     if (body['errors'] != null) {
-      return {
-        "success": false,
-        "message": body['errors'].toString()
-      };
+      String errorMsg = "";
+
+      body['errors'].forEach((key, value) {
+        // value bisa berupa list
+        for (var msg in value) {
+          errorMsg += "$msg\n";
+        }
+      });
+
+      return {"success": false, "message": errorMsg.trim()};
     }
 
     return {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ukk_flutter_ridwan/services/toko_service.dart';
 
 class TokoSayaScreen extends StatefulWidget {
   const TokoSayaScreen({Key? key}) : super(key: key);
@@ -49,19 +50,30 @@ class _TokoSayaScreenState extends State<TokoSayaScreen> {
   }
 
   Future<void> _submitForm() async {
-    if (_formKey.currentState?.validate() ?? false) {
-      final prefs = await SharedPreferences.getInstance();
+  if (_formKey.currentState?.validate() ?? false) {
+    
+    final res = await TokoService.tambahToko(
+      nama: _nameController.text,
+      deskripsi: _descController.text,
+      whatsapp: _whatsappController.text,
+      alamat: _addressController.text,
+    );
 
-      await prefs.setString('store_name', _nameController.text);
-      await prefs.setString('store_desc', _descController.text);
-      await prefs.setString('store_whatsapp', _whatsappController.text);
-      await prefs.setString('store_address', _addressController.text);
 
+    if (res["success"] == true) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Data toko berhasil disimpan')),
+        const SnackBar(content: Text("Toko berhasil ditambahkan")),
+      );
+
+      Navigator.pop(context);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(res["message"] ?? "Gagal menyimpan toko")),
       );
     }
   }
+}
+
 
   @override
   void dispose() {
@@ -76,7 +88,7 @@ class _TokoSayaScreenState extends State<TokoSayaScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Toko Saya'),
+        title: const Text('Toko'),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
@@ -99,7 +111,7 @@ class _TokoSayaScreenState extends State<TokoSayaScreen> {
                   ),
                   const SizedBox(height: 20),
 
-                  // NAMA TOKO
+                
                   TextFormField(
                     controller: _nameController,
                     decoration: _inputStyle('Nama Toko'),
@@ -128,7 +140,7 @@ class _TokoSayaScreenState extends State<TokoSayaScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // ALAMAT
+               
                   TextFormField(
                     controller: _addressController,
                     maxLines: 2,
@@ -139,7 +151,7 @@ class _TokoSayaScreenState extends State<TokoSayaScreen> {
 
                   const SizedBox(height: 30),
 
-                  // TOMBOL SIMPAN
+                  
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(

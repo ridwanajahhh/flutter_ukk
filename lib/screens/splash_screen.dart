@@ -35,24 +35,30 @@ class _SplashScreenState extends State<SplashScreen>
 
     _controller.forward();
 
-    _navigateToNextScreen();
+    // Start navigation after animation is complete and delay
+    _controller.addStatusListener((status) async {
+      if (status == AnimationStatus.completed) {
+        await Future.delayed(const Duration(seconds: 2));
+        if (!mounted) return;
+
+        final prefs = await SharedPreferences.getInstance();
+        final token = prefs.getString('token');
+
+        if (!mounted) return;
+
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                token != null ? const HomeScreen() : const LoginScreen(),
+          ),
+        );
+      }
+    });
   }
 
-  Future<void> _navigateToNextScreen() async {
-    await Future.delayed(const Duration(seconds: 3));
-
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('token');
-
-    if (!mounted) return;
-
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (_) => token != null ? const HomeScreen() : const LoginScreen(),
-      ),
-    );
-  }
+  // Removed previous _navigateToNextScreen method
+  // The logic moved to animation status listener
 
   @override
   void dispose() {
@@ -77,7 +83,6 @@ class _SplashScreenState extends State<SplashScreen>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // LOGO
                 Container(
                   width: 150,
                   height: 150,
@@ -101,7 +106,7 @@ class _SplashScreenState extends State<SplashScreen>
 
                 // TITLE
                 const Text(
-                  'Fashion Store',
+                  'Toko Sembako',
                   style: TextStyle(
                     fontSize: 36,
                     fontWeight: FontWeight.bold,

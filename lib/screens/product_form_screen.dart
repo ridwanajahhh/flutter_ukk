@@ -78,25 +78,26 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     try {
       if (widget.product == null) {
         // Create product
-        final createdProduct =
-            await ApiService.createProduct(productData, _selectedImage);
+        await ApiService.createProduct(productData, _selectedImage);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Produk berhasil ditambahkan')),
         );
-        Navigator.pop(context, createdProduct);
+        Navigator.pop(context, true);
       } else {
         // Update product
-        final updatedProduct = await ApiService.updateProduct(
+        await ApiService.updateProduct(
             widget.product!.id, productData, _selectedImage);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Produk berhasil diperbarui')),
         );
-        Navigator.pop(context, updatedProduct);
+        Navigator.pop(context, true);
       }
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Gagal menyimpan produk: \$e')),
       );
+      // Optionally print error for debugging
+      print('Error in saving product: \$e');
     } finally {
       setState(() {
         _isLoading = false;
@@ -167,8 +168,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.title),
                 ),
-                validator: (value) =>
-                    value == null || value.isEmpty ? 'Mohon isi judul produk' : null,
+                validator: (value) => value == null || value.isEmpty
+                    ? 'Mohon isi judul produk'
+                    : null,
               ),
               const SizedBox(height: 16),
               TextFormField(

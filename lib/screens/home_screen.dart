@@ -101,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.store, color: Colors.white),
             tooltip: 'Toko',
             onPressed: () {
-              Navigator.pushNamed(context, '/toko-saya');
+              Navigator.pushNamed(context, '/toko');
             },
           ),
           IconButton(
@@ -110,8 +110,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-
-      // MAIN BODY
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -122,7 +120,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         child: Column(
           children: [
-            // SEARCH BAR
             Padding(
               padding: const EdgeInsets.all(16.0),
               child: Container(
@@ -149,8 +146,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-
-            // SLIDER PRODUK
             if (!_isLoading && _products.isNotEmpty)
               Container(
                 height: 200,
@@ -207,8 +202,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   },
                 ),
               ),
-
-            // LIST / GRID PRODUK
             Expanded(
               child: _isLoading
                   ? const Center(
@@ -322,6 +315,17 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () async {
+          final result = await Navigator.pushNamed(context, '/product-form');
+          if (result != null && result == true) {
+            _fetchProducts();
+          }
+        },
+        backgroundColor: Colors.deepPurple,
+        child: const Icon(Icons.add),
+        tooltip: 'Tambah Produk',
       ),
     );
   }
