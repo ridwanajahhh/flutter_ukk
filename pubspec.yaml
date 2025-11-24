@@ -1,0 +1,34 @@
+name: ukk_flutter_ridwan
+description: A new Flutter project.
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: '>=3.0.6 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.1.0
+  shared_preferences: ^2.2.2
+  provider: ^6.0.5
+  url_launcher: ^6.1.7
+  mime: ^1.0.0
+  image_picker: ^0.8.7+4
+
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^2.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/chiki.jpg
+    - assets/images/fruit.webp
+    - assets/images/fs.webp
+    - assets/images/jetz.jpg
+    - assets/images/pucuk.png
+    - assets/images/saa.jpeg
+    - assets/images/taro.png
